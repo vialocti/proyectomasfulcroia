@@ -384,6 +384,7 @@ document.addEventListener('DOMContentLoaded', () => {
       label.setAttribute('for', `f-${key}`);
       const input = el('input');
       input.id = `f-${key}`;
+      input.name = key;
       input.type = key === 'email' ? 'email' : 'text';
       input.placeholder = f.placeholder;
       group.appendChild(label);
@@ -399,6 +400,7 @@ document.addEventListener('DOMContentLoaded', () => {
     companyL.setAttribute('for', 'f-company');
     const companyI = el('input');
     companyI.id = 'f-company';
+    companyI.name = 'company';
     companyI.placeholder = companyF.placeholder;
     companyG.appendChild(companyL);
     companyG.appendChild(companyI);
@@ -411,6 +413,7 @@ document.addEventListener('DOMContentLoaded', () => {
     intL.setAttribute('for', 'f-interest');
     const select = el('select');
     select.id = 'f-interest';
+    select.name = 'interest';
     const optDefault = el('option', '', 'Seleccioná una opción');
     optDefault.value = '';
     select.appendChild(optDefault);
@@ -430,6 +433,7 @@ document.addEventListener('DOMContentLoaded', () => {
     msgL.setAttribute('for', 'f-message');
     const textarea = el('textarea');
     textarea.id = 'f-message';
+    textarea.name = 'message';
     textarea.placeholder = msgF.placeholder;
     msgG.appendChild(msgL);
     msgG.appendChild(textarea);
@@ -440,13 +444,47 @@ document.addEventListener('DOMContentLoaded', () => {
     submit.type = 'submit';
     form.appendChild(submit);
 
-    form.addEventListener('submit', e => {
+    const originalCta = submit.textContent;
+
+    form.addEventListener('submit', async e => {
       e.preventDefault();
-      submit.textContent = c.success_message;
-      submit.style.background = 'rgba(0,229,195,0.2)';
-      submit.style.color = '#00E5C3';
-      submit.style.border = '1px solid rgba(0,229,195,0.4)';
       submit.disabled = true;
+      submit.textContent = c.sending_message;
+
+      const data = Object.fromEntries(new FormData(form).entries());
+
+      try {
+        const res = await fetch(c.webhook_url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+
+        let body = null;
+        try { body = await res.json(); } catch (_) { /* el webhook no devolvió JSON */ }
+        const ok = res.ok && (!body || body.ok !== false);
+
+        if (!ok) {
+          const errMsg = body && typeof body.errors === 'string' && body.errors.trim() ? body.errors : null;
+          throw new Error(errMsg || `HTTP ${res.status}`);
+        }
+
+        const successMsg = body && typeof body.message === 'string' && body.message.trim() ? body.message : null;
+        submit.textContent = successMsg || c.success_message;
+        submit.style.background = 'rgba(0,229,195,0.2)';
+        submit.style.color = '#00E5C3';
+        submit.style.border = '1px solid rgba(0,229,195,0.4)';
+        form.reset();
+        setTimeout(() => { submit.textContent = originalCta; submit.style.cssText = ''; submit.disabled = false; }, 3000);
+      } catch (err) {
+        console.error('Error enviando el formulario de contacto:', err);
+        submit.textContent = err.message && !/^HTTP \d+$/.test(err.message) ? err.message : c.error_message;
+        submit.style.background = 'rgba(255,80,80,0.15)';
+        submit.style.color = '#ff5050';
+        submit.style.border = '1px solid rgba(255,80,80,0.4)';
+        submit.disabled = false;
+        setTimeout(() => { submit.textContent = originalCta; submit.style.cssText = ''; }, 3000);
+      }
     });
 
     inner.appendChild(form);

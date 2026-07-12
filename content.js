@@ -207,12 +207,15 @@ const CONTENT = {
       message: { label: "Contanos más (opcional)", placeholder: "¿Qué querés lograr? ¿Qué proceso querés mejorar?" },
     },
     cta: "Enviar →",
+    sending_message: "Enviando…",
     success_message: "✓ ¡Mensaje recibido! Te contactamos pronto.",
+    error_message: "✗ Algo salió mal. Probá de nuevo en un momento.",
+    webhook_url: "https://produccionautomatizacion.fce.uncu.edu.ar/webhook/contacto",
   },
 
   // ── FOOTER ─────────────────────────────────────────────────
   footer: {
-    copy: "© 2025 MasFulcroIA. Automatización e IA para empresas y profesionales.",
+    copy: "© 2026 MasFulcroIA. Automatización e IA para empresas y profesionales.",
   },
 
 };
